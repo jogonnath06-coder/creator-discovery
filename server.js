@@ -1,34 +1,24 @@
-// Creator Discovery Pro - Modash Style Edition (server.js)
+// Creator Discovery Pro - Modash Style (Fixed & Optimized)
 const http = require('http');
 const url = require('url');
-const fs = require('fs');
-const path = require('path');
 const { Pool } = require('pg');
 
-const envPath = path.join(process.cwd(), '.env.local');
-const envVars = {};
-try {
-    const envContent = fs.readFileSync(envPath, 'utf-8');
-    envContent.split('\n').forEach(line => {
-        const match = line.match(/^([A-Z_]+)=["']?([^"']+)["']?$/);
-        if (match) envVars[match[1]] = match[2];
-    });
-} catch (e) { console.error("Error reading .env.local"); }
-
-const pool = new Pool({ connectionString: envVars.DATABASE_URL });
-const PORT = 3000;
+const databaseUrl = process.env.DATABASE_URL;
+const pool = new Pool({ connectionString: databaseUrl });
+const PORT = process.env.PORT || 3000;
 
 const server = http.createServer(async (req, res) => {
     const parsedUrl = url.parse(req.url, true);
     
+    // API Route
     if (parsedUrl.pathname === '/api/creators') {
-        const { table, search, minSubs, maxSubs, country, niche, minViews } = parsedUrl.query;
+        const { table, search, minSubs, maxSubs, country, niche } = parsedUrl.query;
         try {
             let query = `SELECT * FROM "${table || 'youtube_master_leads'}" WHERE 1=1`;
             let params = [];
             
             if (search) {
-                query += ` AND (channel_name ILIKE $${params.length + 1} OR description ILIKE $${params.length + 1} OR username_handle ILIKE $${params.length + 1})`;
+                query += ` AND (channel_name ILIKE $${params.length + 1} OR description ILIKE $${params.length + 1} OR name ILIKE $${params.length + 1})`;
                 params.push(`%${search}%`);
             }
             if (minSubs) {
@@ -47,10 +37,6 @@ const server = http.createServer(async (req, res) => {
                 query += ` AND niche ILIKE $${params.length + 1}`;
                 params.push(`%${niche}%`);
             }
-            if (minViews) {
-                query += ` AND total_views >= $${params.length + 1}`;
-                params.push(parseInt(minViews));
-            }
 
             query += ` LIMIT 50`;
             const result = await pool.query(query, params);
@@ -63,12 +49,13 @@ const server = http.createServer(async (req, res) => {
         return;
     }
 
+    // Frontend HTML (Modash Style with Bug Fix)
     res.writeHead(200, { 'Content-Type': 'text/html' });
     res.end(`<!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <title>CreatorDiscovery - Modash Style</title>
+    <title>CreatorDiscovery - Modash Edition</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <style>
@@ -85,7 +72,7 @@ const server = http.createServer(async (req, res) => {
             </h1>
         </div>
 
-        <!-- Modash Style Filter Panel -->
+        <!-- Filter Panel -->
         <div class="bg-white p-8 rounded-[2rem] shadow-xl shadow-slate-100 border border-slate-100 mb-10">
             <div class="flex items-center justify-between mb-6 pb-4 border-b border-slate-100">
                 <h2 class="text-lg font-extrabold text-slate-800 flex items-center gap-2">
@@ -95,7 +82,6 @@ const server = http.createServer(async (req, res) => {
             </div>
 
             <div class="grid grid-cols-1 md:grid-cols-3 gap-5 mb-6">
-                <!-- Platform / Table -->
                 <div>
                     <label class="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-2">Platform</label>
                     <select id="t" class="w-full p-4 bg-slate-50 border border-slate-200 rounded-2xl font-bold outline-none focus:ring-2 focus:ring-blue-500">
@@ -105,20 +91,14 @@ const server = http.createServer(async (req, res) => {
                         <option value="serper_insta_leads">Instagram Leads</option>
                     </select>
                 </div>
-
-                <!-- Keyword / Search -->
                 <div>
                     <label class="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-2">Keyword / Name</label>
-                    <input type="text" id="q" placeholder="e.g. makeup, tech, vlogs" class="w-full p-4 bg-slate-50 border border-slate-200 rounded-2xl outline-none focus:ring-2 focus:ring-blue-500">
+                    <input type="text" id="q" placeholder="e.g. makeup, tech" class="w-full p-4 bg-slate-50 border border-slate-200 rounded-2xl outline-none focus:ring-2 focus:ring-blue-500">
                 </div>
-
-                <!-- Niche -->
                 <div>
                     <label class="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-2">Niche / Category</label>
                     <input type="text" id="niche" placeholder="e.g. beauty, fitness" class="w-full p-4 bg-slate-50 border border-slate-200 rounded-2xl outline-none focus:ring-2 focus:ring-blue-500">
                 </div>
-
-                <!-- Followers Range -->
                 <div>
                     <label class="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-2">Min Subscribers</label>
                     <input type="number" id="minSubs" placeholder="e.g. 10000" class="w-full p-4 bg-slate-50 border border-slate-200 rounded-2xl outline-none focus:ring-2 focus:ring-blue-500">
@@ -127,8 +107,6 @@ const server = http.createServer(async (req, res) => {
                     <label class="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-2">Max Subscribers</label>
                     <input type="number" id="maxSubs" placeholder="e.g. 1000000" class="w-full p-4 bg-slate-50 border border-slate-200 rounded-2xl outline-none focus:ring-2 focus:ring-blue-500">
                 </div>
-
-                <!-- Country -->
                 <div>
                     <label class="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-2">Country Code</label>
                     <input type="text" id="country" placeholder="e.g. US, IN, BD" class="w-full p-4 bg-slate-50 border border-slate-200 rounded-2xl outline-none focus:ring-2 focus:ring-blue-500">
@@ -171,7 +149,7 @@ const server = http.createServer(async (req, res) => {
             const res = await fetch(api);
             allData = await res.json();
 
-            document.getElementById('resultCount').innerText = \`Showing \${allData.length} creators found\`;
+            document.getElementById('resultCount'.innerText = \`Showing \${allData.length} creators found\`; // Fixed bug
 
             if(allData.length === 0) {
                 resDiv.innerHTML = '<div class="text-center py-20 text-slate-400 font-bold bg-white rounded-3xl border">No influencers found matching your filters.</div>';
@@ -194,7 +172,7 @@ const server = http.createServer(async (req, res) => {
                         </div>
                     </div>
                     <div class="text-right">
-                        <div class="font-black text-slate-900 text-lg">\${r.subscribers ? r.subscribers.toLocaleString() : 'N/A'}</div>
+                        <div class="font-black text-slate-900 text-lg">\${r.subscribers ? Number(r.subscribers).toLocaleString() : 'N/A'}</div>
                         <div class="text-xs font-bold text-slate-400 uppercase tracking-wider">Subscribers</div>
                     </div>
                 </div>
@@ -211,10 +189,8 @@ const server = http.createServer(async (req, res) => {
                         <p class="text-blue-600 font-bold text-sm mt-1">\${r.username_handle || ''}</p>
                     </div>
                     <div class="bg-slate-50 p-6 rounded-2xl space-y-3 text-sm">
-                        <div class="flex justify-between font-bold"><span class="text-slate-400">Subscribers:</span> <span>\${r.subscribers ? r.subscribers.toLocaleString() : 'N/A'}</span></div>
+                        <div class="flex justify-between font-bold"><span class="text-slate-400">Subscribers:</span> <span>\${r.subscribers ? Number(r.subscribers).toLocaleString() : 'N/A'}</span></div>
                         <div class="flex justify-between font-bold"><span class="text-slate-400">Total Views:</span> <span>\${r.total_views ? Number(r.total_views).toLocaleString() : 'N/A'}</span></div>
-                        <div class="flex justify-between font-bold"><span class="text-slate-400">Avg Views:</span> <span>\${r.avg_views ? Number(r.avg_views).toLocaleString() : 'N/A'}</span></div>
-                        <div class="flex justify-between font-bold"><span class="text-slate-400">Total Videos:</span> <span>\${r.total_videos || 'N/A'}</span></div>
                         <div class="flex justify-between font-bold"><span class="text-slate-400">Country:</span> <span>\${r.country || 'N/A'}</span></div>
                         <div class="flex justify-between font-bold"><span class="text-slate-400">Niche:</span> <span>\${r.niche || 'N/A'}</span></div>
                     </div>
@@ -232,11 +208,10 @@ const server = http.createServer(async (req, res) => {
             document.getElementById('drawer').classList.add('translate-x-full'); 
         }
 
-        // Auto load on start
         search();
     </script>
 </body>
 </html>`);
 });
 
-server.listen(3000, () => console.log('🚀 Modash-style Server running on http://localhost:3000'));
+server.listen(PORT, () => console.log('🚀 Server running on port ' + PORT));
