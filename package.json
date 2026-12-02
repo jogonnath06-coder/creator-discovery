@@ -1,0 +1,17 @@
+{
+  "name": "neon-user-cleanup-function",
+  "version": "1.0.0",
+  "description": "Neon Function for user data cleanup - inactive users and expired session tokens",
+  "main": "cleanupInactiveUsers.js",
+  "scripts": {
+    "deploy": "echo 'Use: neon config add and neon deploy --env'",
+    "test": "echo 'Run manual test with curl'"
+  },
+  "engines": {
+    "node": "18.x"
+  },
+  "dependencies": {
+    "colors": "^1.4.0",
+    "pg": "^8.23.1"
+  }
+}

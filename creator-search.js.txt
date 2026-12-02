@@ -1,0 +1,7 @@
+@echo off
+cd /d D:\Tools
+echo.
+set /p keyword="Enter search keyword (press Enter for all creators): "
+node creator-search.js youtube_master_leads %keyword% 20
+echo.
+pause
