@@ -1,0 +1,15 @@
+# Exported from Render on 2026-12-22T06:34:01Z
+version: "1"
+services:
+- type: web
+  name: creator-discovery-1
+  runtime: node
+  repo: https://github.com/jogonnath06-coder/creator-discovery
+  plan: free
+  envVars:
+  - key: DATABASE_URL
+    sync: false
+  region: oregon
+  buildCommand: npm install
+  startCommand: node server.js
+  autoDeployTrigger: commit
