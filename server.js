@@ -1,124 +1,217 @@
-<!DOCTYPE html>
+// Creator Discovery Pro - Clean Professional Edition (server.js)
+const http = require('http');
+const url = require('url');
+const { Pool } = require('pg');
+
+const databaseUrl = process.env.DATABASE_URL;
+const pool = new Pool({ connectionString: databaseUrl });
+const PORT = process.env.PORT || 3000;
+
+const server = http.createServer(async (req, res) => {
+    const parsedUrl = url.parse(req.url, true);
+    
+    // API Route
+    if (parsedUrl.pathname === '/api/creators') {
+        const { table, search, minSubs, maxSubs, country, niche } = parsedUrl.query;
+        try {
+            let query = `SELECT * FROM "${table || 'youtube_master_leads'}" WHERE 1=1`;
+            let params = [];
+            
+            if (search) {
+                query += ` AND (channel_name ILIKE $${params.length + 1} OR description ILIKE $${params.length + 1} OR name ILIKE $${params.length + 1})`;
+                params.push(`%${search}%`);
+            }
+            if (minSubs) {
+                query += ` AND subscribers >= $${params.length + 1}`;
+                params.push(parseInt(minSubs));
+            }
+            if (maxSubs) {
+                query += ` AND subscribers <= $${params.length + 1}`;
+                params.push(parseInt(maxSubs));
+            }
+            if (country) {
+                query += ` AND country ILIKE $${params.length + 1}`;
+                params.push(`%${country}%`);
+            }
+            if (niche) {
+                query += ` AND niche ILIKE $${params.length + 1}`;
+                params.push(`%${niche}%`);
+            }
+
+            query += ` LIMIT 50`;
+            const result = await pool.query(query, params);
+            res.writeHead(200, { 'Content-Type': 'application/json' });
+            res.end(JSON.stringify(result.rows));
+        } catch (err) {
+            res.writeHead(500, { 'Content-Type': 'application/json' });
+            res.end(JSON.stringify({ error: err.message }));
+        }
+        return;
+    }
+
+    // Frontend HTML (Clean Professional Style)
+    res.writeHead(200, { 'Content-Type': 'text/html' });
+    res.end(`<!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Influencer Finder Pro</title>
-    <!-- Tailwind CSS CDN -->
+    <title>CreatorDiscovery</title>
     <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
+        body { font-family: 'Plus Jakarta Sans', sans-serif; background-color: #f8fafc; }
+    </style>
 </head>
-<body class="bg-zinc-50 text-zinc-900 font-sans flex h-screen overflow-hidden">
-
-    <!-- Sidebar -->
-    <aside class="w-16 bg-white border-r border-zinc-200 flex flex-col items-center py-6 gap-6">
-        <div class="w-10 h-10 bg-indigo-600 rounded-xl flex items-center justify-center text-white font-bold text-lg shadow-md">🎯</div>
-        <div class="flex flex-col gap-4 text-zinc-400">
-            <button class="p-2 hover:bg-zinc-100 rounded-lg text-indigo-600">🏠</button>
-            <button class="p-2 hover:bg-zinc-100 rounded-lg">📊</button>
+<body class="p-6 md:p-12 text-slate-900">
+    <div class="max-w-6xl mx-auto">
+        <!-- Header (Modash badge removed) -->
+        <div class="flex items-center justify-between mb-8">
+            <h1 class="text-2xl font-extrabold flex items-center gap-3 text-slate-900">
+                <div class="bg-blue-600 text-white p-2 rounded-xl"><i class="fa-solid fa-bolt"></i></div> CreatorDiscovery
+            </h1>
         </div>
-    </aside>
 
-    <!-- Main Content Area -->
-    <div class="flex-1 flex flex-col overflow-hidden">
-
-        <!-- Header -->
-        <header class="h-16 bg-white border-b border-zinc-200 flex items-center justify-between px-8">
-            <div>
-                <h1 class="text-xl font-bold text-zinc-800">Advanced profile search</h1>
+        <!-- Filter Panel -->
+        <div class="bg-white p-8 rounded-[2rem] shadow-xl shadow-slate-100 border border-slate-100 mb-10">
+            <div class="flex items-center justify-between mb-6 pb-4 border-b border-slate-100">
+                <h2 class="text-lg font-extrabold text-slate-800 flex items-center gap-2">
+                    <i class="fa-solid fa-sliders text-blue-600"></i> Advanced Filters
+                </h2>
+                <span class="text-xs font-bold text-slate-400">Database Live Query</span>
             </div>
-        </header>
 
-        <!-- Content Body -->
-        <main class="flex-1 overflow-y-auto p-8">
-
-            <!-- Add Form Card -->
-            <div class="bg-white rounded-2xl border border-zinc-200 p-6 mb-8 shadow-sm">
-                <h2 class="text-md font-semibold mb-4 text-zinc-700">➕ নতুন ইনফ্লুয়েন্সার যোগ করুন</h2>
-                <form id="addForm" onsubmit="addInfluencer(event)" class="grid grid-cols-1 md:grid-cols-4 gap-4">
-                    <input type="text" id="name" placeholder="নাম" required class="border border-zinc-300 rounded-lg px-4 py-2 text-sm focus:outline-none">
-                    <input type="text" id="handle" placeholder="হ্যান্ডেল" required class="border border-zinc-300 rounded-lg px-4 py-2 text-sm focus:outline-none">
-                    <select id="platform" class="border border-zinc-300 rounded-lg px-4 py-2 text-sm">
-                        <option value="Instagram">Instagram</option>
-                        <option value="YouTube">YouTube</option>
-                        <option value="TikTok">TikTok</option>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-5 mb-6">
+                <div>
+                    <label class="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-2">Platform</label>
+                    <select id="t" class="w-full p-4 bg-slate-50 border border-slate-200 rounded-2xl font-bold outline-none focus:ring-2 focus:ring-blue-500">
+                        <option value="youtube_master_leads">YouTube Master Leads</option>
+                        <option value="beauty_leads">Beauty Leads</option>
+                        <option value="influencer_leads">Influencer Leads</option>
+                        <option value="serper_insta_leads">Instagram Leads</option>
                     </select>
-                    <input type="text" id="followers" placeholder="ফলোয়ার্স" required class="border border-zinc-300 rounded-lg px-4 py-2 text-sm focus:outline-none">
-                    <input type="text" id="avg_likes" placeholder="এভারেজ লাইক" class="border border-zinc-300 rounded-lg px-4 py-2 text-sm focus:outline-none">
-                    <input type="text" id="engagement_rate" placeholder="এনগেজমেন্ট রেট" class="border border-zinc-300 rounded-lg px-4 py-2 text-sm focus:outline-none">
-                    <input type="text" id="email" placeholder="ইমেইল" class="border border-zinc-300 rounded-lg px-4 py-2 text-sm focus:outline-none">
-                    <select id="account_type" class="border border-zinc-300 rounded-lg px-4 py-2 text-sm">
-                        <option value="Creator">Creator</option>
-                        <option value="Business">Business</option>
-                    </select>
-                    <div class="md:col-span-4 flex justify-between items-center">
-                        <input type="text" id="searchInput" oninput="renderTable()" placeholder="🔍 খুঁজুন..." class="border border-zinc-300 rounded-lg px-4 py-2 text-sm w-72 focus:outline-none">
-                        <button type="submit" class="bg-indigo-600 hover:bg-indigo-700 text-white font-medium px-6 py-2 rounded-lg text-sm transition">সংরক্ষণ করুন</button>
-                    </div>
-                </form>
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-2">Keyword / Name</label>
+                    <input type="text" id="q" placeholder="e.g. makeup, tech" class="w-full p-4 bg-slate-50 border border-slate-200 rounded-2xl outline-none focus:ring-2 focus:ring-blue-500">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-2">Niche / Category</label>
+                    <input type="text" id="niche" placeholder="e.g. beauty, fitness" class="w-full p-4 bg-slate-50 border border-slate-200 rounded-2xl outline-none focus:ring-2 focus:ring-blue-500">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-2">Min Subscribers</label>
+                    <input type="number" id="minSubs" placeholder="e.g. 10000" class="w-full p-4 bg-slate-50 border border-slate-200 rounded-2xl outline-none focus:ring-2 focus:ring-blue-500">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-2">Max Subscribers</label>
+                    <input type="number" id="maxSubs" placeholder="e.g. 1000000" class="w-full p-4 bg-slate-50 border border-slate-200 rounded-2xl outline-none focus:ring-2 focus:ring-blue-500">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-2">Country Code</label>
+                    <input type="text" id="country" placeholder="e.g. US, IN, BD" class="w-full p-4 bg-slate-50 border border-slate-200 rounded-2xl outline-none focus:ring-2 focus:ring-blue-500">
+                </div>
             </div>
 
-            <!-- Table Section -->
-            <div class="bg-white rounded-2xl border border-zinc-200 shadow-sm overflow-hidden">
-                <table class="w-full text-sm text-left border-collapse">
-                    <thead class="bg-zinc-50 border-b border-zinc-200 text-zinc-500 text-xs uppercase tracking-wider">
-                        <tr>
-                            <th class="p-4 font-semibold">Creator</th>
-                            <th class="p-4 font-semibold">Platform</th>
-                            <th class="p-4 font-semibold">Followers</th>
-                            <th class="p-4 font-semibold">Action</th>
-                        </tr>
-                    </thead>
-                    <tbody id="tableBody" class="divide-y divide-zinc-100"></tbody>
-                </table>
-            </div>
-        </main>
+            <button onclick="search()" class="w-full bg-blue-600 text-white p-4 rounded-2xl font-black text-base hover:bg-blue-700 transition shadow-lg shadow-blue-200 flex items-center justify-center gap-2">
+                <i class="fa-solid fa-magnifying-glass"></i> Search Influencers
+            </button>
+        </div>
+
+        <!-- Results Header -->
+        <div id="resultCount" class="mb-4 px-2 font-bold text-slate-500 text-sm"></div>
+
+        <!-- Results List -->
+        <div id="results" class="space-y-4"></div>
+    </div>
+
+    <!-- Profile Drawer -->
+    <div id="drawer" class="fixed inset-y-0 right-0 w-full md:w-[480px] bg-white shadow-2xl p-8 transform translate-x-full transition-transform duration-300 z-50 overflow-y-auto border-l">
+        <button onclick="closeDrawer()" class="font-bold text-slate-400 hover:text-black mb-6 text-base"><i class="fa-solid fa-xmark mr-2"></i> Close Profile</button>
+        <div id="drawerContent"></div>
     </div>
 
     <script>
-        let influencers = JSON.parse(localStorage.getItem('influencers')) || [];
+        let allData = [];
+        async function search() {
+            const t = document.getElementById('t').value;
+            const q = document.getElementById('q').value;
+            const niche = document.getElementById('niche').value;
+            const minSubs = document.getElementById('minSubs').value;
+            const maxSubs = document.getElementById('maxSubs').value;
+            const country = document.getElementById('country').value;
 
-        function saveAndRender() {
-            localStorage.setItem('influencers', JSON.stringify(influencers));
-            renderTable();
+            const resDiv = document.getElementById('results');
+            resDiv.innerHTML = '<div class="text-center py-20 text-blue-600 font-bold"><i class="fa-solid fa-circle-notch fa-spin fa-2x"></i><p class="mt-2">Searching database...</p></div>';
+
+            const api = \`/api/creators?table=\${t}&search=\${encodeURIComponent(q)}&niche=\${encodeURIComponent(niche)}&minSubs=\${minSubs}&maxSubs=\${maxSubs}&country=\${encodeURIComponent(country)}\`;
+            
+            const res = await fetch(api);
+            allData = await res.json();
+
+            document.getElementById('resultCount').innerText = \`Showing \${allData.length} creators found\`;
+
+            if(allData.length === 0) {
+                resDiv.innerHTML = '<div class="text-center py-20 text-slate-400 font-bold bg-white rounded-3xl border">No influencers found matching your filters.</div>';
+                return;
+            }
+
+            resDiv.innerHTML = allData.map((r, i) => \`
+                <div onclick="openDrawer(\${i})" class="bg-white p-6 rounded-3xl border border-slate-100 flex items-center justify-between cursor-pointer hover:shadow-xl hover:border-blue-200 transition group">
+                    <div class="flex items-center gap-5">
+                        <div class="w-16 h-16 bg-blue-50 text-blue-600 rounded-2xl flex items-center justify-center font-black text-xl group-hover:bg-blue-600 group-hover:text-white transition shadow-sm">
+                            \${(r.channel_name || r.name || 'U').charAt(0).toUpperCase()}
+                        </div>
+                        <div>
+                            <div class="font-extrabold text-lg text-slate-900 group-hover:text-blue-600 transition">\${r.channel_name || r.name || 'Unknown Influencer'}</div>
+                            <div class="text-xs font-bold text-slate-400 mt-1.5 flex gap-4">
+                                <span><i class="fa-solid fa-at mr-1 text-slate-300"></i>\${r.username_handle || '@handle'}</span>
+                                <span><i class="fa-solid fa-earth-americas mr-1 text-rose-400"></i>\${r.country || 'Global'}</span>
+                                <span><i class="fa-solid fa-tag mr-1 text-blue-400"></i>\${r.niche || 'General'}</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="text-right">
+                        <div class="font-black text-slate-900 text-lg">\${r.subscribers ? Number(r.subscribers).toLocaleString() : 'N/A'}</div>
+                        <div class="text-xs font-bold text-slate-400 uppercase tracking-wider">Subscribers</div>
+                    </div>
+                </div>
+            \`).join('');
         }
 
-        function addInfluencer(event) {
-            event.preventDefault();
-            const newItem = {
-                id: Date.now(),
-                name: document.getElementById('name').value,
-                handle: document.getElementById('handle').value,
-                platform: document.getElementById('platform').value,
-                followers: document.getElementById('followers').value
-            };
-            influencers.unshift(newItem);
-            saveAndRender();
-            document.getElementById('addForm').reset();
+        function openDrawer(i) {
+            const r = allData[i];
+            document.getElementById('drawerContent').innerHTML = \`
+                <div class="space-y-6">
+                    <div class="text-center pb-6 border-b">
+                        <div class="w-24 h-24 bg-blue-600 text-white rounded-3xl mx-auto flex items-center justify-center text-4xl font-black mb-4 shadow-xl shadow-blue-200">\${(r.channel_name || 'U').charAt(0).toUpperCase()}</div>
+                        <h2 class="text-2xl font-black text-slate-900">\${r.channel_name || r.name || 'Unknown'}</h2>
+                        <p class="text-blue-600 font-bold text-sm mt-1">\${r.username_handle || ''}</p>
+                    </div>
+                    <div class="bg-slate-50 p-6 rounded-2xl space-y-3 text-sm">
+                        <div class="flex justify-between font-bold"><span class="text-slate-400">Subscribers:</span> <span>\${r.subscribers ? Number(r.subscribers).toLocaleString() : 'N/A'}</span></div>
+                        <div class="flex justify-between font-bold"><span class="text-slate-400">Total Views:</span> <span>\${r.total_views ? Number(r.total_views).toLocaleString() : 'N/A'}</span></div>
+                        <div class="flex justify-between font-bold"><span class="text-slate-400">Country:</span> <span>\${r.country || 'N/A'}</span></div>
+                        <div class="flex justify-between font-bold"><span class="text-slate-400">Niche:</span> <span>\${r.niche || 'N/A'}</span></div>
+                    </div>
+                    <div>
+                        <h4 class="font-black text-xs uppercase text-slate-400 mb-2 tracking-wider">Description</h4>
+                        <p class="text-xs text-slate-600 leading-relaxed bg-slate-50 p-4 rounded-2xl">\${r.description || 'No description available.'}</p>
+                    </div>
+                    \${r.channel_link ? \`<a href="\${r.channel_link}" target="_blank" class="block text-center bg-slate-900 text-white p-4 rounded-2xl font-bold text-sm hover:bg-blue-600 transition shadow-lg">Visit Channel Profile</a>\` : ''}
+                </div>
+            \`;
+            document.getElementById('drawer').classList.remove('translate-x-full');
         }
 
-        function deleteInfluencer(id) {
-            influencers = influencers.filter(inf => inf.id !== id);
-            saveAndRender();
+        function closeDrawer() { 
+            document.getElementById('drawer').classList.add('translate-x-full'); 
         }
 
-        function renderTable() {
-            const search = document.getElementById('searchInput').value.toLowerCase();
-            const tbody = document.getElementById('tableBody');
-            tbody.innerHTML = '';
-
-            influencers.filter(inf => inf.name.toLowerCase().includes(search)).forEach(inf => {
-                const tr = document.createElement('tr');
-                tr.className = "hover:bg-zinc-50";
-                tr.innerHTML = `
-                    <td class="p-4 font-semibold">${inf.name}<br><span class="text-zinc-400 text-xs">${inf.handle}</span></td>
-                    <td class="p-4">${inf.platform}</td>
-                    <td class="p-4">${inf.followers}</td>
-                    <td class="p-4 text-right"><button onclick="deleteInfluencer(${inf.id})" class="text-red-500 text-xs">ডিলিট</button></td>
-                `;
-                tbody.appendChild(tr);
-            });
-        }
-        renderTable();
+        search();
     </script>
 </body>
-</html>
+</html>`);
+});
+
+server.listen(PORT, () => console.log('🚀 Server running on port ' + PORT));
