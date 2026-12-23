@@ -1,4 +1,4 @@
-// Creator Discovery Pro - Modash Style (Fixed & Optimized)
+// Creator Discovery Pro - Clean Professional Edition (server.js)
 const http = require('http');
 const url = require('url');
 const { Pool } = require('pg');
@@ -49,13 +49,13 @@ const server = http.createServer(async (req, res) => {
         return;
     }
 
-    // Frontend HTML (Modash Style with Bug Fix)
+    // Frontend HTML (Clean Professional Style)
     res.writeHead(200, { 'Content-Type': 'text/html' });
     res.end(`<!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <title>CreatorDiscovery - Modash Edition</title>
+    <title>CreatorDiscovery</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <style>
@@ -65,10 +65,10 @@ const server = http.createServer(async (req, res) => {
 </head>
 <body class="p-6 md:p-12 text-slate-900">
     <div class="max-w-6xl mx-auto">
-        <!-- Header -->
+        <!-- Header (Modash badge removed) -->
         <div class="flex items-center justify-between mb-8">
             <h1 class="text-2xl font-extrabold flex items-center gap-3 text-slate-900">
-                <div class="bg-blue-600 text-white p-2 rounded-xl"><i class="fa-solid fa-bolt"></i></div> CreatorDiscovery <span class="text-xs bg-blue-100 text-blue-700 px-2.5 py-1 rounded-full font-bold">Modash Edition</span>
+                <div class="bg-blue-600 text-white p-2 rounded-xl"><i class="fa-solid fa-bolt"></i></div> CreatorDiscovery
             </h1>
         </div>
 
@@ -149,7 +149,7 @@ const server = http.createServer(async (req, res) => {
             const res = await fetch(api);
             allData = await res.json();
 
-            document.getElementById('resultCount'.innerText = \`Showing \${allData.length} creators found\`; // Fixed bug
+            document.getElementById('resultCount').innerText = \`Showing \${allData.length} creators found\`;
 
             if(allData.length === 0) {
                 resDiv.innerHTML = '<div class="text-center py-20 text-slate-400 font-bold bg-white rounded-3xl border">No influencers found matching your filters.</div>';
