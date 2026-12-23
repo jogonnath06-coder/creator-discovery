@@ -20,14 +20,14 @@ const PORT = process.env.PORT || 3000;
 
 const server = http.createServer(async (req, res) => {
     const parsedUrl = url.parse(req.url, true);
-    
+
     // API Route
     if (parsedUrl.pathname === '/api/creators') {
         const { table, search, minSubs, maxSubs, country, niche, minViews } = parsedUrl.query;
         try {
             let query = `SELECT * FROM "${table || 'youtube_master_leads'}" WHERE 1=1`;
             let params = [];
-            
+
             if (search) {
                 query += ` AND (channel_name ILIKE $${params.length + 1} OR description ILIKE $${params.length + 1} OR name ILIKE $${params.length + 1} OR username_handle ILIKE $${params.length + 1})`;
                 params.push(`%${search}%`);
@@ -81,7 +81,7 @@ const server = http.createServer(async (req, res) => {
 
     <!-- Main Workspace -->
     <div class="flex h-[calc(100vh-73px)] overflow-hidden">
-        
+
         <!-- Sidebar Filters -->
         <div class="w-96 bg-white border-r border-slate-200 p-6 overflow-y-auto flex flex-col justify-between">
             <div class="space-y-6">
@@ -201,7 +201,7 @@ const server = http.createServer(async (req, res) => {
             tbody.innerHTML = '<tr><td colspan="5" class="p-12 text-center text-blue-600 font-bold"><i class="fa-solid fa-circle-notch fa-spin fa-2x"></i><p class="mt-2 text-sm">Querying database...</p></td></tr>';
 
             const api = \`/api/creators?table=\${t}&search=\${encodeURIComponent(q)}&niche=\${encodeURIComponent(niche)}&minSubs=\${minSubs}&maxSubs=\${maxSubs}&country=\${encodeURIComponent(country)}&minViews=\${minViews}\`;
-            
+
             try {
                 const res = await fetch(api);
                 allData = await res.json();
